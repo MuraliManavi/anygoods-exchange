@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { auth, db } from "../firebase";
 import { ref, onValue } from "firebase/database";
 import { Link } from "react-router-dom";
+import ProductCard from "../components/ProductCard";
 
 function MyProducts() {
   const [products, setProducts] = useState([]);
@@ -11,31 +12,15 @@ function MyProducts() {
 
     if (!user) return;
 
-    onValue(ref(db, "products"), (snapshot) => {
+    const productsRef = ref(db, "products");
+
+    onValue(productsRef, (snapshot) => {
       const data = snapshot.val();
 
       if (!data) {
         setProducts([]);
         return;
       }
-      const totalProducts =
- products.length;
-
-const totalValue =
- products.reduce(
-  (sum,item)=>
-   sum +
-   Number(item.price || 0),
-  0
- );
-
-const totalViews =
- products.reduce(
-  (sum,item)=>
-   sum +
-   Number(item.views || 0),
-  0
- );
 
       const arr = Object.keys(data)
         .map((key) => ({
@@ -50,46 +35,52 @@ const totalViews =
     });
   }, []);
 
+  if (products.length === 0) {
+    return (
+      <div style={styles.container}>
+        <h1 style={styles.title}>
+          📦 My Products
+        </h1>
+
+        <div style={styles.emptyCard}>
+          <h2>No Products Yet</h2>
+
+          <p>
+            Start selling your first item
+          </p>
+
+          <Link to="/add">
+            <button style={styles.addBtn}>
+              + Add Product
+            </button>
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div style={styles.container}>
-      <h1>My Products</h1>
+      <div style={styles.header}>
+        <h1>📦 My Products</h1>
 
-      <h3>
+        <Link to="/add">
+          <button style={styles.addBtn}>
+            + Add Product
+          </button>
+        </Link>
+      </div>
+
+      <div style={styles.stats}>
         Total Products: {products.length}
-      </h3>
+      </div>
 
       <div style={styles.grid}>
         {products.map((item) => (
-          <div
+          <ProductCard
             key={item.id}
-            style={styles.card}
-          >
-            <img
-              src={item.image}
-              alt={item.name}
-              style={styles.image}
-            />
-
-            <h3>{item.name}</h3>
-
-            <p>₹ {item.price}</p>
-
-            <Link
-              to={`/edit/${item.id}`}
-            >
-              <button style={styles.btn}>
-                Edit
-              </button>
-            </Link>
-
-            <Link
-              to={`/product/${item.id}`}
-            >
-              <button style={styles.viewBtn}>
-                View
-              </button>
-            </Link>
-          </div>
+            item={item}
+          />
         ))}
       </div>
     </div>
@@ -98,44 +89,56 @@ const totalViews =
 
 const styles = {
   container: {
-    padding: "20px"
+    padding: "40px",
+    maxWidth: "1400px",
+    margin: "0 auto"
+  },
+
+  title: {
+    marginBottom: "20px"
+  },
+
+  header: {
+    display: "flex",
+    justifyContent: "space-between",
+    alignItems: "center",
+    marginBottom: "25px"
+  },
+
+  stats: {
+    background: "#fff",
+    padding: "15px",
+    borderRadius: "15px",
+    marginBottom: "25px",
+    boxShadow:
+      "0 5px 15px rgba(0,0,0,.08)",
+    fontWeight: "bold"
   },
 
   grid: {
     display: "grid",
     gridTemplateColumns:
-      "repeat(auto-fit,minmax(250px,1fr))",
-    gap: "20px"
+      "repeat(auto-fit,minmax(300px,1fr))",
+    gap: "25px"
   },
 
-  card: {
-    background: "#FFF8EE",
-    padding: "15px",
-    borderRadius: "15px"
+  emptyCard: {
+    background: "#fff",
+    padding: "50px",
+    borderRadius: "20px",
+    textAlign: "center",
+    boxShadow:
+      "0 10px 25px rgba(0,0,0,.08)"
   },
 
-  image: {
-    width: "100%",
-    height: "220px",
-    objectFit: "cover",
-    borderRadius: "10px"
-  },
-
-  btn: {
-    background: "#2196F3",
-    color: "white",
+  addBtn: {
+    background: "#ff6b00",
+    color: "#fff",
     border: "none",
-    padding: "10px",
-    borderRadius: "8px",
-    marginRight: "10px"
-  },
-
-  viewBtn: {
-    background: "#3B2416",
-    color: "white",
-    border: "none",
-    padding: "10px",
-    borderRadius: "8px"
+    padding: "14px 24px",
+    borderRadius: "12px",
+    cursor: "pointer",
+    fontWeight: "bold"
   }
 };
 

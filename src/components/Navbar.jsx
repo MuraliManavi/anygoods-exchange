@@ -6,18 +6,27 @@ function Navbar({
   logout,
   notifications,
   showNotif,
-  setShowNotif
+  setShowNotif,
+  darkMode,
+  setDarkMode
 }) {
   const unreadCount =
-    notifications.filter(
+    notifications?.filter(
       (n) => !n.read
-    ).length;
+    ).length || 0;
 
   return (
-    <nav style={styles.nav}>
+    <nav
+      style={{
+        ...styles.nav,
+        background: darkMode
+          ? "#1E1E1E"
+          : "#ffffff"
+      }}
+    >
       <Link
         to="/"
-        style={styles.logoWrap}
+        style={styles.brand}
       >
         <img
           src={logo}
@@ -25,47 +34,83 @@ function Navbar({
           style={styles.logo}
         />
 
-        <h2 style={styles.title}>
-          AGE
-        </h2>
+        <div>
+          <h2
+            style={{
+              ...styles.title,
+              color: darkMode
+                ? "#fff"
+                : "#222"
+            }}
+          >
+            AGE
+          </h2>
+
+          <p
+            style={{
+              ...styles.tagline,
+              color: darkMode
+                ? "#ccc"
+                : "#777"
+            }}
+          >
+            Any Goods Exchange
+          </p>
+        </div>
       </Link>
 
       <div style={styles.links}>
-        <Link to="/">
-          Home
-        </Link>
-
-        <Link to="/add">
-          Add Product
-        </Link>
-
-        <Link to="/my">
-          My Products
-        </Link>
+        <Link to="/">Home</Link>
 
         <Link to="/wishlist">
-          Wishlist ❤️
+          Wishlist
         </Link>
+
         <Link to="/inbox">
-          💬 Inbox
+          Inbox
         </Link>
+
         <Link to="/admin">
-          🛡 Admin
+          Admin
         </Link>
       </div>
 
       <div style={styles.right}>
+        <Link
+          to="/add"
+          style={styles.sellBtn}
+        >
+          + Sell Item
+        </Link>
+
+        <button
+          style={styles.themeBtn}
+          onClick={() =>
+            setDarkMode(
+              !darkMode
+            )
+          }
+        >
+          {darkMode
+            ? "☀️"
+            : "🌙"}
+        </button>
+
         <button
           style={styles.bell}
           onClick={() =>
-            setShowNotif(!showNotif)
+            setShowNotif(
+              !showNotif
+            )
           }
         >
           🔔
 
           {unreadCount > 0 && (
             <span
-              style={styles.badge}
+              style={
+                styles.badge
+              }
             >
               {unreadCount}
             </span>
@@ -75,13 +120,20 @@ function Navbar({
         {user ? (
           <>
             <span
-              style={styles.email}
+              style={{
+                ...styles.email,
+                color: darkMode
+                  ? "#fff"
+                  : "#000"
+              }}
             >
               {user.email}
             </span>
 
             <button
-              style={styles.logout}
+              style={
+                styles.logout
+              }
               onClick={logout}
             >
               Logout
@@ -90,7 +142,9 @@ function Navbar({
         ) : (
           <Link
             to="/login"
-            style={styles.login}
+            style={
+              styles.login
+            }
           >
             Login
           </Link>
@@ -102,77 +156,106 @@ function Navbar({
 
 const styles = {
   nav: {
-    background: "#FFF8EE",
-    padding: "15px 25px",
+    padding: "15px 40px",
     display: "flex",
     justifyContent:
       "space-between",
     alignItems: "center",
     flexWrap: "wrap",
     boxShadow:
-      "0 4px 12px rgba(0,0,0,.08)"
+      "0 4px 20px rgba(0,0,0,.08)",
+    position: "sticky",
+    top: 0,
+    zIndex: 999
   },
 
-  logoWrap: {
+  brand: {
     display: "flex",
     alignItems: "center",
-    gap: "10px",
+    gap: "12px",
     textDecoration: "none"
   },
 
   logo: {
-    width: "50px",
-    height: "50px",
+    width: "55px",
+    height: "55px",
     borderRadius: "50%"
   },
 
   title: {
-    color: "#3B2416",
     margin: 0
+  },
+
+  tagline: {
+    margin: 0,
+    fontSize: "12px"
   },
 
   links: {
     display: "flex",
-    gap: "15px"
+    gap: "20px",
+    flexWrap: "wrap",
+    justifyContent:
+      "center"
   },
 
   right: {
     display: "flex",
-    alignItems: "center",
-    gap: "10px"
+    gap: "15px",
+    alignItems: "center"
+  },
+
+  sellBtn: {
+    background: "#ff6b00",
+    color: "#fff",
+    textDecoration: "none",
+    padding: "10px 18px",
+    borderRadius: "10px",
+    fontWeight: "bold"
+  },
+
+  themeBtn: {
+    border: "none",
+    background: "#ff6b00",
+    color: "#fff",
+    width: "42px",
+    height: "42px",
+    borderRadius: "50%",
+    cursor: "pointer",
+    fontSize: "18px"
   },
 
   bell: {
-    position: "relative",
     border: "none",
-    background: "transparent",
+    background:
+      "transparent",
     fontSize: "22px",
-    cursor: "pointer"
+    cursor: "pointer",
+    position: "relative"
   },
 
   badge: {
     position: "absolute",
-    top: "-8px",
+    top: "-5px",
     right: "-8px",
     background: "red",
     color: "white",
     borderRadius: "50%",
     padding: "2px 7px",
-    fontSize: "12px"
+    fontSize: "11px"
   },
 
   logout: {
-    background: "#E53935",
-    color: "white",
+    background: "#ef4444",
+    color: "#fff",
     border: "none",
-    padding: "10px 15px",
-    borderRadius: "10px"
+    padding: "10px 14px",
+    borderRadius: "8px",
+    cursor: "pointer"
   },
 
   login: {
-    textDecoration: "none",
-    color: "#3B2416",
-    fontWeight: "bold"
+    textDecoration: "none"
   },
 
   email: {

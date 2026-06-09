@@ -14,78 +14,111 @@ function ProductCard({ item }) {
       <img
         src={
           item.image ||
-          "https://via.placeholder.com/300x200"
+          "https://via.placeholder.com/400"
         }
         alt={item.name}
         style={styles.image}
       />
 
-      <h3>{item.name}</h3>
+      <div style={styles.content}>
+        <h3 style={styles.name}>
+          {item.name}
+        </h3>
 
-      <p style={styles.price}>
-        ₹ {item.price}
-      </p>
+        <p style={styles.price}>
+          ₹ {item.price}
+        </p>
 
-      <p>
-        📍 {item.location}
-      </p>
+        <p style={styles.location}>
+          📍 {item.location}
+        </p>
 
-      <p>
-        📂 {item.category}
-      </p>
+        <p style={styles.category}>
+          {item.category}
+        </p>
 
-      <Link
-        to={`/product/${item.id}`}
-      >
-        <button style={styles.btn}>
-          View Details
-        </button>
-      </Link>
+        <Link
+          to={`/product/${item.id}`}
+          style={{
+            textDecoration: "none"
+          }}
+        >
+          <button style={styles.btn}>
+            View Details →
+          </button>
+        </Link>
+      </div>
     </div>
   );
 }
 
 const styles = {
   card: {
-    background: "#FFF8EE",
-    borderRadius: "15px",
-    padding: "15px",
+    background: "#fff",
+    borderRadius: "20px",
+    overflow: "hidden",
     boxShadow:
-      "0 4px 12px rgba(0,0,0,.08)",
+      "0 10px 25px rgba(0,0,0,.08)",
+    transition: "0.3s",
+    cursor: "pointer",
     position: "relative"
   },
 
   featured: {
     position: "absolute",
-    top: "10px",
-    right: "10px",
+    top: "12px",
+    left: "12px",
     background: "#FFD700",
-    padding: "5px 10px",
-    borderRadius: "8px",
-    fontWeight: "bold"
+    padding: "6px 12px",
+    borderRadius: "20px",
+    fontSize: "12px",
+    fontWeight: "bold",
+    zIndex: 10
   },
 
   image: {
     width: "100%",
-    height: "220px",
-    objectFit: "cover",
-    borderRadius: "10px"
+    height: "240px",
+    objectFit: "cover"
+  },
+
+  content: {
+    padding: "18px"
+  },
+
+  name: {
+    margin: "0 0 10px",
+    color: "#222"
   },
 
   price: {
-    color: "#3B2416",
+    fontSize: "24px",
     fontWeight: "bold",
-    fontSize: "20px"
+    color: "#ff6b00",
+    margin: "10px 0"
+  },
+
+  location: {
+    color: "#666"
+  },
+
+  category: {
+    display: "inline-block",
+    background: "#f3f4f6",
+    padding: "6px 12px",
+    borderRadius: "20px",
+    marginTop: "10px"
   },
 
   btn: {
     width: "100%",
-    marginTop: "10px",
-    padding: "10px",
+    marginTop: "15px",
     border: "none",
+    background: "#ff6b00",
+    color: "#fff",
+    padding: "12px",
     borderRadius: "10px",
-    background: "#3B2416",
-    color: "white",
+    fontWeight: "bold",
     cursor: "pointer"
   }
 };

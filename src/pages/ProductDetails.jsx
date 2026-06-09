@@ -1,216 +1,258 @@
-import { useParams, useNavigate } from "react-router-dom";
+import { useParams } from "react-router-dom";
 import { useEffect, useState } from "react";
-import { ref, onValue, remove, set } from "firebase/database";
+import {
+  ref,
+  onValue,
+  remove,
+  set,
+  update
+} from "firebase/database";
+
 import { auth, db } from "../firebase";
 
 function ProductDetails() {
   const { id } = useParams();
-  
-  const startChat = async () => {
-  const user = auth.currentUser;
 
-  if (!user) {
-    alert("Login First");
-    return;
-  }
+  const [product, setProduct] =
+    useState(null);
 
-  if (user.uid === item.uid) {
-    alert("You cannot chat with yourself");
-    return;
-  }
-
-  const chatRef = push(
-    ref(db, "chats")
-  );
-
-  await set(chatRef, {
-    productId: item.id,
-    productName: item.name,
-    buyerId: user.uid,
-    sellerId: item.uid,
-    buyerEmail: user.email,
-    sellerEmail: item.owner,
-    createdAt: Date.now(),
-    lastMessage: ""
-  });
-
-  navigate(
-    `/chat/${chatRef.key}`
-  );
-};
-  <button
-  onClick={startChat}
-  style={styles.chatBtn}
->
-  💬 Chat Seller
-</button>
-
-  const [product, setProduct] = useState(null);
-  const [saved, setSaved] = useState(false);
+  const [saved, setSaved] =
+    useState(false);
 
   useEffect(() => {
-    const productRef = ref(db, "products/" + id);
+    onValue(
+      ref(db, "products/" + id),
+      (snapshot) => {
+        const data =
+          snapshot.val();
 
-    onValue(productRef, (snapshot) => {
-      const data = snapshot.val();
+        if (data) {
+           setProduct({
+             id,
+             ...data
+       });
 
-      if (data) {
-        setProduct({
-          id,
-          ...data
-        });
+        update(
+          ref(db, `products/${id}`),
+        {
+          views:
+           Number(
+           data.views || 0
+           ) + 1
+        }
+   );
+}
       }
-    });
+    );
   }, [id]);
 
   useEffect(() => {
-    const user = auth.currentUser;
+    const user =
+      auth.currentUser;
 
     if (!user) return;
 
-    const wishRef = ref(
-      db,
-      "wishlist/" + user.uid + "/" + id
+    onValue(
+      ref(
+        db,
+        `wishlist/${user.uid}/${id}`
+      ),
+      (snapshot) => {
+        setSaved(
+          snapshot.exists()
+        );
+      }
     );
-
-    onValue(wishRef, (snapshot) => {
-      setSaved(snapshot.exists());
-    });
   }, [id]);
 
-  const deleteProduct = async () => {
-    const confirmDelete =
-      window.confirm(
-        "Delete this product?"
+
+  const productRef =
+  ref(db, "products/" + id);
+
+onValue(productRef, async (snapshot) => {
+  const data = snapshot.val();
+
+  if (!data) return;
+
+  setProduct({
+    id,
+    ...data
+  });
+
+  await update(productRef, {
+    views:
+      (data.views || 0) + 1
+  });
+});
+  const toggleWishlist =
+    async () => {
+      const user =
+        auth.currentUser;
+
+      if (!user) {
+        alert(
+          "Login First"
+        );
+        return;
+      }
+
+      const wishRef = ref(
+        db,
+        `wishlist/${user.uid}/${id}`
       );
 
-    if (!confirmDelete) return;
-
-    await remove(
-      ref(db, "products/" + id)
-    );
-
-    alert("Deleted Successfully");
-
-    navigate("/");
-  };
-
-  const toggleWishlist = async () => {
-    const user = auth.currentUser;
-
-    if (!user) {
-      alert("Login First");
-      return;
-    }
-
-    const wishRef = ref(
-      db,
-      "wishlist/" + user.uid + "/" + id
-    );
-
-    if (saved) {
-      await remove(wishRef);
-    } else {
-      await set(wishRef, true);
-    }
-  };
+      if (saved) {
+        await remove(
+          wishRef
+        );
+      } else {
+        await set(
+          wishRef,
+          true
+        );
+      }
+    };
 
   if (!product) {
     return (
-      <div style={styles.loading}>
+      <div
+        style={{
+          textAlign:
+            "center",
+          padding:
+            "100px"
+        }}
+      >
         Loading...
       </div>
     );
   }
 
-  const isOwner =
-    auth.currentUser &&
-    auth.currentUser.uid ===
-      product.uid;
-
   return (
-    <div style={styles.container}>
-      <div style={styles.card}>
-
-        <img
-          src={product.image}
-          alt={product.name}
-          style={styles.image}
-        />
-
-        <h1>{product.name}</h1>
-
-        <h2>
-          ₹ {product.price}
-        </h2>
-
-        <p>
-          📍 {product.location}
-        </p>
-
-        <p>
-          📂 {product.category}
-        </p>
-
-        <p>
-          {product.description}
-        </p>
-
-        <p>
-          Seller:
-          {" "}
-          {product.owner}
-        </p>
-
-        <div style={styles.actions}>
-
-          {product.phone && (
-            <a
-              href={`https://wa.me/${product.phone}`}
-              target="_blank"
-              rel="noreferrer"
-            >
-              <button style={styles.btn}>
-                WhatsApp Seller
-              </button>
-            </a>
-          )}
-
-          <button
-            style={styles.wishBtn}
-            onClick={toggleWishlist}
-          >
-            {saved
-              ? "❤️ Saved"
-              : "🤍 Save"}
-          </button>
-
-          {isOwner && (
-            <>
-              <button
-                style={styles.editBtn}
-                onClick={() =>
-                  navigate(
-                    `/edit/${id}`
-                  )
-                }
-              >
-                Edit Product
-              </button>
-
-              <button
-                style={styles.deleteBtn}
-                onClick={
-                  deleteProduct
-                }
-              >
-                Delete Product
-              </button>
-            </>
-          )}
-
+    <div
+      style={
+        styles.container
+      }
+    >
+      <div
+        style={styles.card}
+      >
+        <div
+          style={
+            styles.imageBox
+          }
+        >
+          <img
+            src={
+              product.image
+            }
+            alt={
+              product.name
+            }
+            style={
+              styles.image
+            }
+          />
         </div>
 
+        <div
+          style={
+            styles.details
+          }
+        >
+          <span
+            style={
+              styles.category
+            }
+          >
+            {
+              product.category
+            }
+          </span>
+
+          <h1>
+            {
+              product.name
+            }
+          </h1>
+
+          <h2
+            style={
+              styles.price
+            }
+          >
+            ₹
+            {
+              product.price
+            }
+          </h2>
+
+          <p>
+            📍
+            {
+              product.location
+            }
+          </p>
+          <p>
+             👀 {product.views || 0} Views
+         </p>
+
+         <Link
+            to={`/seller/${product.uid}`}
+            style={{
+              color: "#ff6b00",
+              textDecoration: "none"
+          }}
+        >
+          👤 {product.owner}
+          </Link>
+
+          <p
+            style={
+              styles.desc
+            }
+          >
+            {
+              product.description
+            }
+          </p>
+
+          <div
+            style={
+              styles.actions
+            }
+          >
+            {product.phone && (
+              <a
+                href={`https://wa.me/${product.phone}`}
+                target="_blank"
+                rel="noreferrer"
+              >
+                <button
+                  style={
+                    styles.whatsappBtn
+                  }
+                >
+                  WhatsApp
+                  Seller
+                </button>
+              </a>
+            )}
+
+            <button
+              onClick={
+                toggleWishlist
+              }
+              style={
+                styles.wishlistBtn
+              }
+            >
+              {saved
+                ? "❤️ Saved"
+                : "🤍 Save"}
+            </button>
+          </div>
+        </div>
       </div>
     </div>
   );
@@ -218,79 +260,102 @@ function ProductDetails() {
 
 const styles = {
   container: {
-    display: "flex",
-    justifyContent: "center",
-    padding: "30px"
+    background:
+      "#0f1117",
+    minHeight:
+      "100vh",
+    padding: "50px"
   },
 
   card: {
-    width: "900px",
-    background: "#FFF8EE",
-    padding: "25px",
-    borderRadius: "16px",
-    boxShadow:
-      "0 5px 20px rgba(0,0,0,.1)"
+    maxWidth:
+      "1300px",
+    margin:
+      "0 auto",
+    display: "grid",
+    gridTemplateColumns:
+      "1fr 1fr",
+    gap: "40px",
+    background:
+      "#1e1e1e",
+    borderRadius:
+      "25px",
+    overflow:
+      "hidden"
+  },
+
+  imageBox: {
+    padding: "25px"
   },
 
   image: {
     width: "100%",
-    maxHeight: "450px",
-    objectFit: "cover",
-    borderRadius: "12px"
+    height: "600px",
+    objectFit:
+      "cover",
+    borderRadius:
+      "20px"
+  },
+
+  details: {
+    color: "#fff",
+    padding: "40px"
+  },
+
+  category: {
+    background:
+      "#ff6b00",
+    padding:
+      "8px 15px",
+    borderRadius:
+      "20px"
+  },
+
+  price: {
+    color: "#ff6b00",
+    fontSize:
+      "42px"
+  },
+
+  desc: {
+    marginTop:
+      "20px",
+    lineHeight:
+      "1.8"
   },
 
   actions: {
     display: "flex",
-    flexWrap: "wrap",
-    gap: "10px",
-    marginTop: "20px"
+    gap: "15px",
+    marginTop: "30px"
   },
 
-  btn: {
-    background: "#25D366",
-    color: "white",
+  whatsappBtn: {
+    background:
+      "#25D366",
+    color: "#fff",
     border: "none",
-    padding: "12px 18px",
-    borderRadius: "10px"
+    padding:
+      "14px 22px",
+    borderRadius:
+      "12px",
+    cursor: "pointer",
+    fontWeight:
+      "bold"
   },
 
-  wishBtn: {
-    background: "#3B2416",
-    color: "white",
+  wishlistBtn: {
+    background:
+      "#ff6b00",
+    color: "#fff",
     border: "none",
-    padding: "12px 18px",
-    borderRadius: "10px"
-  },
-
-  editBtn: {
-    background: "#2196F3",
-    color: "white",
-    border: "none",
-    padding: "12px 18px",
-    borderRadius: "10px"
-  },
-  chatBtn: {
-  background: "#4CAF50",
-  color: "white",
-  border: "none",
-  padding: "12px",
-  borderRadius: "10px",
-  cursor: "pointer",
-  width: "100%",
-  marginTop: "10px"
-},
-
-  deleteBtn: {
-    background: "#E53935",
-    color: "white",
-    border: "none",
-    padding: "12px 18px",
-    borderRadius: "10px"
-  },
-
-  loading: {
-    padding: "50px",
-    textAlign: "center"
+    padding:
+      "14px 22px",
+    borderRadius:
+      "12px",
+    cursor: "pointer",
+    fontWeight:
+      "bold"
   }
 };
 

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
-import { auth, db } from "../firebase";
 import { ref, onValue } from "firebase/database";
+import { db, auth } from "../firebase";
+import { Link } from "react-router-dom";
 
 function Inbox() {
   const [chats, setChats] = useState([]);
@@ -21,84 +21,156 @@ function Inbox() {
         return;
       }
 
-      const list = [];
+      const arr = Object.keys(data)
+        .map((key) => ({
+          id: key,
+          ...data[key]
+        }))
+        .filter(
+          (chat) =>
+            chat.buyerId === user.uid ||
+            chat.sellerId === user.uid
+        );
 
-      Object.keys(data).forEach((key) => {
-        const chat = data[key];
-
-        if (
-          chat.buyerId === user.uid ||
-          chat.sellerId === user.uid
-        ) {
-          list.push({
-            id: key,
-            ...chat
-          });
-        }
-      });
-
-      setChats(list.reverse());
+      setChats(arr.reverse());
     });
   }, []);
 
-  return (
-    <div style={styles.container}>
-      <h1>💬 Inbox</h1>
+  if (chats.length === 0) {
+    return (
+      <div style={styles.container}>
+        <h1 style={styles.title}>
+          💬 Inbox
+        </h1>
 
-      {chats.length === 0 && (
-        <p>No Chats Yet</p>
-      )}
+        <div style={styles.emptyCard}>
+          <div style={styles.icon}>
+            💬
+          </div>
 
-      {chats.map((chat) => (
-        <div
-          key={chat.id}
-          style={styles.card}
-        >
-          <h3>
-            {chat.productName}
-          </h3>
+          <h2 style={styles.emptyTitle}>
+            No Conversations Yet
+          </h2>
 
-          <p>
-            {chat.lastMessage ||
-              "No messages"}
+          <p style={styles.emptyText}>
+            Start chatting with sellers
+            and your conversations will
+            appear here.
           </p>
 
-          <Link
-            to={`/chat/${chat.id}`}
-          >
-            <button
-              style={styles.btn}
-            >
-              Open Chat
+          <Link to="/">
+            <button style={styles.shopBtn}>
+              Browse Products
             </button>
           </Link>
         </div>
-      ))}
+      </div>
+    );
+  }
+
+  return (
+    <div style={styles.container}>
+      <h1 style={styles.title}>
+        💬 Inbox
+      </h1>
+
+      <div style={styles.chatList}>
+        {chats.map((chat) => (
+          <Link
+            key={chat.id}
+            to={`/chat/${chat.id}`}
+            style={styles.chatLink}
+          >
+            <div style={styles.chatCard}>
+              <h3>
+                {chat.productName ||
+                  "Product Chat"}
+              </h3>
+
+              <p>
+                {chat.lastMessage ||
+                  "No messages yet"}
+              </p>
+
+              <small>
+                Open Conversation →
+              </small>
+            </div>
+          </Link>
+        ))}
+      </div>
     </div>
   );
 }
 
 const styles = {
   container: {
-    padding: "20px"
+    minHeight: "100vh",
+    background: "#0B0B0B",
+    padding: "40px"
   },
 
-  card: {
-    background: "#FFF8EE",
-    padding: "15px",
-    borderRadius: "12px",
-    marginBottom: "15px",
+  title: {
+    color: "#ffffff",
+    fontSize: "42px",
+    marginBottom: "30px"
+  },
+
+  emptyCard: {
+    background: "#1F2937",
+    color: "#ffffff",
+    padding: "80px 40px",
+    borderRadius: "24px",
+    textAlign: "center",
+    maxWidth: "1200px",
+    margin: "0 auto",
     boxShadow:
-      "0 2px 10px rgba(0,0,0,.1)"
+      "0 15px 40px rgba(0,0,0,.35)"
   },
 
-  btn: {
-    background: "#3B2416",
-    color: "white",
+  icon: {
+    fontSize: "60px",
+    marginBottom: "20px"
+  },
+
+  emptyTitle: {
+    fontSize: "32px",
+    marginBottom: "15px"
+  },
+
+  emptyText: {
+    color: "#D1D5DB",
+    fontSize: "18px",
+    marginBottom: "30px"
+  },
+
+  shopBtn: {
+    background: "#FF6B00",
+    color: "#ffffff",
     border: "none",
-    padding: "10px 15px",
-    borderRadius: "8px",
-    cursor: "pointer"
+    padding: "15px 28px",
+    borderRadius: "12px",
+    cursor: "pointer",
+    fontSize: "16px",
+    fontWeight: "bold"
+  },
+
+  chatList: {
+    display: "grid",
+    gap: "20px"
+  },
+
+  chatLink: {
+    textDecoration: "none"
+  },
+
+  chatCard: {
+    background: "#1F2937",
+    color: "#ffffff",
+    padding: "25px",
+    borderRadius: "18px",
+    boxShadow:
+      "0 8px 20px rgba(0,0,0,.25)"
   }
 };
 

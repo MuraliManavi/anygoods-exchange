@@ -50,6 +50,24 @@
   }
 }
 
+
+@media (max-width:768px){
+
+  nav{
+    flex-direction:column !important;
+    gap:15px;
+  }
+
+  h1{
+    font-size:32px !important;
+  }
+
+  .hero-search{
+    width:95% !important;
+  }
+}
+
+
 body {
   margin: 0;
 }

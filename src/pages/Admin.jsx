@@ -9,75 +9,69 @@ import {
 import { auth, db } from "../firebase";
 
 function Admin() {
-     const ADMIN_EMAIL =
+  const ADMIN_EMAIL =
     "muralivaraprasad8@gmail.com";
+
+  const [products, setProducts] =
+    useState([]);
+
+  useEffect(() => {
+    if (
+      auth.currentUser?.email !==
+      ADMIN_EMAIL
+    )
+      return;
+
+    const productsRef = ref(
+      db,
+      "products"
+    );
+
+    onValue(productsRef, (snapshot) => {
+      const data = snapshot.val();
+
+      if (!data) {
+        setProducts([]);
+        return;
+      }
+
+      const arr = Object.keys(data).map(
+        (key) => ({
+          id: key,
+          ...data[key]
+        })
+      );
+
+      setProducts(arr);
+    });
+  }, []);
 
   if (
     auth.currentUser?.email !==
     ADMIN_EMAIL
   ) {
     return (
-      <div
-        style={{
-          padding: "50px",
-          textAlign: "center"
-        }}
-      >
-        <h2>
-          🚫 Access Denied
-        </h2>
-
-        <p>
-          Admin only page
-        </p>
+      <div style={styles.denied}>
+        <h1>🚫 Access Denied</h1>
+        <p>Admin access only.</p>
       </div>
     );
   }
 
-  const [products, setProducts] =
-    useState([]);
-
-  useEffect(() => {
-    onValue(
-      ref(db, "products"),
-      (snapshot) => {
-        const data =
-          snapshot.val();
-
-        if (!data) {
-          setProducts([]);
-          return;
-        }
-
-        const arr =
-          Object.keys(data).map(
-            (key) => ({
-              id: key,
-              ...data[key]
-            })
-          );
-
-        setProducts(arr);
-      }
+  const deleteProduct = async (id) => {
+    const ok = window.confirm(
+      "Delete Product?"
     );
-  }, []);
 
-  const deleteProduct =
-    async (id) => {
-      const ok =
-        window.confirm(
-          "Delete Product?"
-        );
+    if (!ok) return;
 
-      if (!ok) return;
-
-      await remove(
-        ref(
-          db,
-          `products/${id}`
-        )
-      );
-    };
+    await remove(
+      ref(
+        db,
+        `products/${id}`
+      )
+    );
+  };
 
   const toggleFeatured =
     async (
@@ -116,135 +110,124 @@ function Admin() {
 
   return (
     <div style={styles.container}>
-      <h1>
-        🛡 AGE Admin
-        Dashboard
+      <h1 style={styles.title}>
+        🛡 AGE Admin Dashboard
       </h1>
 
+      <p style={styles.subtitle}>
+        Manage products and
+        platform activity
+      </p>
+
       <div style={styles.stats}>
-        <div
-          style={styles.stat}
-        >
-          📦 Products
-          <br />
-          {
-            totalProducts
-          }
+        <div style={styles.stat}>
+          <h2>{totalProducts}</h2>
+          <p>📦 Products</p>
         </div>
 
-        <div
-          style={styles.stat}
-        >
-          ⭐ Featured
-          <br />
-          {
-            featuredProducts
-          }
+        <div style={styles.stat}>
+          <h2>
+            {featuredProducts}
+          </h2>
+          <p>⭐ Featured</p>
         </div>
 
-        <div
-          style={styles.stat}
-        >
-          👀 Views
-          <br />
-          {totalViews}
+        <div style={styles.stat}>
+          <h2>{totalViews}</h2>
+          <p>👀 Views</p>
         </div>
       </div>
 
-      <h2>
+      <h2 style={styles.heading}>
         All Products
       </h2>
 
-      {products.map(
-        (item) => (
-          <div
-            key={item.id}
-            style={
-              styles.card
-            }
-          >
-            <img
-              src={
-                item.image
-              }
-              alt=""
-              style={
-                styles.image
-              }
-            />
-
-            <div
-              style={
-                styles.info
-              }
-            >
-              <h3>
-                {
-                  item.name
-                }
-              </h3>
-
-              <p>
-                ₹
-                {
-                  item.price
-                }
-              </p>
-
-              <p>
-                Owner:
-                {" "}
-                {
-                  item.owner
-                }
-              </p>
-
-              <p>
-                Views:
-                {" "}
-                {
-                  item.views ||
-                  0
-                }
-              </p>
-
+      {products.length === 0 ? (
+        <div style={styles.empty}>
+          <h3>
+            No Products Found
+          </h3>
+        </div>
+      ) : (
+        <div style={styles.grid}>
+          {products.map(
+            (item) => (
               <div
+                key={item.id}
                 style={
-                  styles.actions
+                  styles.productCard
                 }
               >
-                <button
+                <img
+                  src={
+                    item.image ||
+                    "https://via.placeholder.com/400"
+                  }
+                  alt={
+                    item.name
+                  }
                   style={
-                    styles.featureBtn
+                    styles.image
                   }
-                  onClick={() =>
-                    toggleFeatured(
-                      item.id,
-                      item.featured
-                    )
-                  }
-                >
-                  {item.featured
-                    ? "⭐ Remove"
-                    : "⭐ Feature"}
-                </button>
+                />
 
-                <button
+                <h3>
+                  {item.name}
+                </h3>
+
+                <p>
+                  ₹ {item.price}
+                </p>
+
+                <p>
+                  👤{" "}
+                  {item.owner}
+                </p>
+
+                <p>
+                  👀{" "}
+                  {item.views ||
+                    0}
+                </p>
+
+                <div
                   style={
-                    styles.deleteBtn
-                  }
-                  onClick={() =>
-                    deleteProduct(
-                      item.id
-                    )
+                    styles.actions
                   }
                 >
-                  Delete
-                </button>
+                  <button
+                    style={
+                      styles.featureBtn
+                    }
+                    onClick={() =>
+                      toggleFeatured(
+                        item.id,
+                        item.featured
+                      )
+                    }
+                  >
+                    {item.featured
+                      ? "⭐ Remove"
+                      : "⭐ Feature"}
+                  </button>
+
+                  <button
+                    style={
+                      styles.deleteBtn
+                    }
+                    onClick={() =>
+                      deleteProduct(
+                        item.id
+                      )
+                    }
+                  >
+                    Delete
+                  </button>
+                </div>
               </div>
-            </div>
-          </div>
-        )
+            )
+          )}
+        </div>
       )}
     </div>
   );
@@ -252,78 +235,110 @@ function Admin() {
 
 const styles = {
   container: {
-    padding: "20px"
+    padding: "40px",
+    maxWidth: "1400px",
+    margin: "0 auto",
+    color: "#ffffff"
+  },
+
+  title: {
+    fontSize: "48px",
+    marginBottom: "10px"
+  },
+
+  subtitle: {
+    color: "#9CA3AF",
+    marginBottom: "35px",
+    fontSize: "18px"
+  },
+
+  denied: {
+    padding: "80px",
+    textAlign: "center",
+    color: "#ffffff"
   },
 
   stats: {
-    display: "flex",
-    gap: "20px",
-    marginBottom:
-      "30px"
+    display: "grid",
+    gridTemplateColumns:
+      "repeat(auto-fit,minmax(250px,1fr))",
+    gap: "25px",
+    marginBottom: "40px"
   },
 
   stat: {
-    background:
-      "#FFF8EE",
-    padding: "20px",
-    borderRadius:
-      "12px",
-    minWidth: "150px",
-    textAlign:
-      "center",
-    fontWeight:
-      "bold"
+    background: "#1F2937",
+    color: "#ffffff",
+    padding: "30px",
+    borderRadius: "20px",
+    textAlign: "center",
+    boxShadow:
+      "0 10px 25px rgba(0,0,0,.25)"
   },
 
-  card: {
-    display: "flex",
-    gap: "20px",
-    background:
-      "#FFF8EE",
+  heading: {
+    marginBottom: "20px",
+    fontSize: "32px"
+  },
+
+  grid: {
+    display: "grid",
+    gridTemplateColumns:
+      "repeat(auto-fit,minmax(300px,1fr))",
+    gap: "25px"
+  },
+
+  productCard: {
+    background: "#1F2937",
+    color: "#ffffff",
+    borderRadius: "20px",
+    overflow: "hidden",
     padding: "15px",
-    borderRadius:
-      "12px",
-    marginBottom:
-      "15px"
+    boxShadow:
+      "0 10px 25px rgba(0,0,0,.25)"
   },
 
   image: {
-    width: "120px",
-    height: "120px",
-    objectFit:
-      "cover",
-    borderRadius:
-      "10px"
-  },
-
-  info: {
-    flex: 1
+    width: "100%",
+    height: "220px",
+    objectFit: "cover",
+    borderRadius: "15px",
+    marginBottom: "15px"
   },
 
   actions: {
     display: "flex",
-    gap: "10px"
+    gap: "10px",
+    marginTop: "15px"
   },
 
   featureBtn: {
-    background:
-      "#FFD700",
+    flex: 1,
+    background: "#FFD700",
     border: "none",
-    padding:
-      "10px 15px",
-    borderRadius:
-      "8px"
+    padding: "12px",
+    borderRadius: "10px",
+    cursor: "pointer",
+    fontWeight: "bold"
   },
 
   deleteBtn: {
-    background:
-      "#E53935",
-    color: "white",
+    flex: 1,
+    background: "#EF4444",
+    color: "#ffffff",
     border: "none",
-    padding:
-      "10px 15px",
-    borderRadius:
-      "8px"
+    padding: "12px",
+    borderRadius: "10px",
+    cursor: "pointer",
+    fontWeight: "bold"
+  },
+
+  empty: {
+    background: "#1F2937",
+    padding: "50px",
+    borderRadius: "20px",
+    textAlign: "center",
+    color: "#ffffff"
   }
 };
 

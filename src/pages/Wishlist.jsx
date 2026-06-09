@@ -4,69 +4,127 @@ import { ref, onValue } from "firebase/database";
 import ProductCard from "../components/ProductCard";
 
 function Wishlist() {
-  const [products, setProducts] = useState([]);
-  const [wishlistIds, setWishlistIds] =
+  const [products, setProducts] =
     useState([]);
 
   useEffect(() => {
-    const user = auth.currentUser;
+    const user =
+      auth.currentUser;
 
     if (!user) return;
 
-    onValue(
-      ref(db, "wishlist/" + user.uid),
-      (snapshot) => {
-        const data = snapshot.val();
-
-        if (data) {
-          setWishlistIds(
-            Object.keys(data)
-          );
-        } else {
-          setWishlistIds([]);
-        }
-      }
+    const wishRef = ref(
+      db,
+      `wishlist/${user.uid}`
     );
 
     onValue(
-      ref(db, "products"),
-      (snapshot) => {
-        const data = snapshot.val();
+      wishRef,
+      (wishSnapshot) => {
+        const wishlist =
+          wishSnapshot.val();
 
-        if (!data) {
+        if (!wishlist) {
           setProducts([]);
           return;
         }
 
-        const arr = Object.keys(data).map(
-          (key) => ({
-            id: key,
-            ...data[key]
-          })
-        );
+        onValue(
+          ref(db, "products"),
+          (productSnapshot) => {
+            const data =
+              productSnapshot.val();
 
-        setProducts(arr);
+            if (!data) {
+              setProducts([]);
+              return;
+            }
+
+            const arr =
+              Object.keys(data)
+                .map((key) => ({
+                  id: key,
+                  ...data[key]
+                }))
+                .filter(
+                  (item) =>
+                    wishlist[
+                      item.id
+                    ]
+                );
+
+            setProducts(arr);
+          }
+        );
       }
     );
   }, []);
 
-  const wishlistProducts =
-    products.filter((item) =>
-      wishlistIds.includes(item.id)
+  if (
+    products.length === 0
+  ) {
+    return (
+      <div
+        style={
+          styles.container
+        }
+      >
+        <h1>
+          ❤️ Wishlist
+        </h1>
+
+        <div
+          style={
+            styles.emptyCard
+          }
+        >
+          <h2>
+            No Saved Products
+          </h2>
+
+          <p>
+            Save products
+            and they
+            will appear
+            here.
+          </p>
+        </div>
+      </div>
     );
+  }
 
   return (
-    <div style={styles.container}>
-      <h1>Wishlist ❤️</h1>
+    <div
+      style={
+        styles.container
+      }
+    >
+      <div
+        style={
+          styles.header
+        }
+      >
+        <h1>
+          ❤️ Wishlist
+        </h1>
 
-      <h3>
-        Saved Products:
-        {" "}
-        {wishlistProducts.length}
-      </h3>
+        <div
+          style={
+            styles.count
+          }
+        >
+          {
+            products.length
+          }{" "}
+          Saved
+          Products
+        </div>
+      </div>
 
-      <div style={styles.grid}>
-        {wishlistProducts.map(
+      <div
+        style={styles.grid}
+      >
+        {products.map(
           (item) => (
             <ProductCard
               key={item.id}
@@ -81,14 +139,51 @@ function Wishlist() {
 
 const styles = {
   container: {
-    padding: "20px"
+    background:
+      "#0f1117",
+    minHeight:
+      "100vh",
+    padding: "40px",
+    color: "#fff"
+  },
+
+  header: {
+    display: "flex",
+    justifyContent:
+      "space-between",
+    alignItems:
+      "center",
+    marginBottom:
+      "30px"
+  },
+
+  count: {
+    background:
+      "#ff6b00",
+    padding:
+      "10px 20px",
+    borderRadius:
+      "20px",
+    fontWeight:
+      "bold"
   },
 
   grid: {
     display: "grid",
     gridTemplateColumns:
-      "repeat(auto-fit,minmax(250px,1fr))",
-    gap: "20px"
+      "repeat(auto-fit,minmax(300px,1fr))",
+    gap: "25px"
+  },
+
+  emptyCard: {
+    marginTop: "40px",
+    background:
+      "#1e1e1e",
+    padding: "50px",
+    borderRadius:
+      "20px",
+    textAlign:
+      "center"
   }
 };
 

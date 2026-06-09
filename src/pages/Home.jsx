@@ -6,7 +6,8 @@ import ProductCard from "../components/ProductCard";
 function Home() {
   const [products, setProducts] = useState([]);
   const [search, setSearch] = useState("");
-  const [category, setCategory] = useState("All");
+  const [selectedCategory, setSelectedCategory] =
+    useState("All");
 
   useEffect(() => {
     const productsRef = ref(db, "products");
@@ -19,161 +20,265 @@ function Home() {
         return;
       }
 
-      const arr = Object.keys(data).map((key) => ({
-        id: key,
-        ...data[key]
-      }));
+      const arr = Object.keys(data).map(
+        (key) => ({
+          id: key,
+          ...data[key]
+        })
+      );
 
       setProducts(arr.reverse());
     });
   }, []);
 
-  const featuredProducts = products.filter(
-    (item) => item.featured === true
+  const categories = [
+    "All",
+    "Mobile",
+    "Laptop",
+    "Vehicle",
+    "Furniture",
+    "Books",
+    "Electronics"
+  ];
+
+  const filteredProducts = products.filter(
+    (item) => {
+      const matchSearch =
+        item.name
+          ?.toLowerCase()
+          .includes(search.toLowerCase());
+
+      const matchCategory =
+        selectedCategory === "All"
+          ? true
+          : item.category ===
+            selectedCategory;
+
+      return (
+        matchSearch && matchCategory
+      );
+    }
   );
 
-  const filteredProducts = products.filter((item) => {
-    const matchSearch =
-      item.name
-        ?.toLowerCase()
-        .includes(search.toLowerCase());
-
-    const matchCategory =
-      category === "All"
-        ? true
-        : item.category === category;
-
-    return matchSearch && matchCategory;
-  });
+  const featuredProducts =
+    products.filter(
+      (item) => item.featured === true
+    );
 
   return (
-    <div style={styles.container}>
-      <h1 style={styles.title}>
-        ANY GOODS EXCHANGE
-      </h1>
+    <div style={styles.page}>
+      {/* HERO */}
+      <section style={styles.hero}>
+        <h1 style={styles.heroTitle}>
+          Buy • Sell • Exchange
+        </h1>
 
-      <p style={styles.subtitle}>
-        Buy • Sell • Reuse • Exchange
-      </p>
+        <p style={styles.heroText}>
+          India's Smart Marketplace
+        </p>
 
-      <input
-        type="text"
-        placeholder="🔍 Search Products..."
-        value={search}
-        onChange={(e) =>
-          setSearch(e.target.value)
-        }
-        style={styles.search}
-      />
+        <input
+          type="text"
+          placeholder="🔍 Search Products..."
+          value={search}
+          onChange={(e) =>
+            setSearch(e.target.value)
+          }
+          style={styles.search}
+        />
+      </section>
 
-      <select
-        value={category}
-        onChange={(e) =>
-          setCategory(e.target.value)
-        }
-        style={styles.filter}
-      >
-        <option>All</option>
-        <option>Electronics</option>
-        <option>Mobile</option>
-        <option>Laptop</option>
-        <option>Furniture</option>
-        <option>Vehicle</option>
-        <option>Books</option>
-      </select>
+      {/* CATEGORY */}
+      <section style={styles.categories}>
+        {categories.map((cat) => (
+          <button
+            key={cat}
+            onClick={() =>
+              setSelectedCategory(cat)
+            }
+            style={{
+              ...styles.cat,
+              background:
+                selectedCategory === cat
+                  ? "#ff6b00"
+                  : "#fff",
+              color:
+                selectedCategory === cat
+                  ? "#fff"
+                  : "#111"
+            }}
+          >
+            {cat}
+          </button>
+        ))}
+      </section>
 
-      {featuredProducts.length > 0 && (
-        <>
-          <h2 style={styles.sectionTitle}>
+      {/* STATS */}
+      <section style={styles.stats}>
+        <div style={styles.statCard}>
+          <h2>{products.length}</h2>
+          <p>Total Products</p>
+        </div>
+
+        <div style={styles.statCard}>
+          <h2>
+            {featuredProducts.length}
+          </h2>
+          <p>Featured Items</p>
+        </div>
+
+        <div style={styles.statCard}>
+          <h2>
+            {products.reduce(
+              (sum, item) =>
+                sum +
+                Number(
+                  item.views || 0
+                ),
+              0
+            )}
+          </h2>
+          <p>Total Views</p>
+        </div>
+      </section>
+
+      {/* FEATURED */}
+      {featuredProducts.length >
+        0 && (
+        <section style={styles.products}>
+          <h2 style={styles.heading}>
             ⭐ Featured Products
           </h2>
 
           <div style={styles.grid}>
-            {featuredProducts.map((item) => (
-              <ProductCard
-                key={item.id}
-                item={item}
-              />
-            ))}
+            {featuredProducts.map(
+              (item) => (
+                <ProductCard
+                  key={item.id}
+                  item={item}
+                />
+              )
+            )}
           </div>
-        </>
+        </section>
       )}
 
-      <h2 style={styles.sectionTitle}>
-        📦 All Products
-      </h2>
+      {/* ALL PRODUCTS */}
+      <section style={styles.products}>
+        <h2 style={styles.heading}>
+          🛒 Latest Products
+        </h2>
 
-      {filteredProducts.length === 0 ? (
-        <div style={styles.empty}>
-          No Products Found
-        </div>
-      ) : (
-        <div style={styles.grid}>
-          {filteredProducts.map((item) => (
-            <ProductCard
-              key={item.id}
-              item={item}
-            />
-          ))}
-        </div>
-      )}
+        {filteredProducts.length ===
+        0 ? (
+          <div style={styles.empty}>
+            No Products Found
+          </div>
+        ) : (
+          <div style={styles.grid}>
+            {filteredProducts.map(
+              (item) => (
+                <ProductCard
+                  key={item.id}
+                  item={item}
+                />
+              )
+            )}
+          </div>
+        )}
+      </section>
     </div>
   );
 }
 
 const styles = {
-  container: {
-    padding: "20px",
-    maxWidth: "1400px",
-    margin: "0 auto"
+  page: {
+    background: "#0f1117",
+    minHeight: "100vh",
+    color: "#fff"
   },
 
-  title: {
+  hero: {
     textAlign: "center",
-    color: "#3B2416",
-    marginBottom: "5px"
+    padding: "90px 20px",
+    background:
+      "linear-gradient(135deg,#ff6b00,#ff914d)"
   },
 
-  subtitle: {
-    textAlign: "center",
-    color: "#6B4A32",
-    marginBottom: "25px"
+  heroTitle: {
+    fontSize: "60px",
+    marginBottom: "10px",
+    fontWeight: "800"
+  },
+
+  heroText: {
+    fontSize: "22px",
+    marginBottom: "30px"
   },
 
   search: {
-    width: "100%",
-    padding: "14px",
-    borderRadius: "10px",
-    border: "1px solid #ddd",
-    marginBottom: "10px"
+    width: "65%",
+    maxWidth: "800px",
+    padding: "18px",
+    borderRadius: "15px",
+    border: "none",
+    fontSize: "18px"
   },
 
-  filter: {
-    width: "100%",
-    padding: "14px",
-    borderRadius: "10px",
-    border: "1px solid #ddd",
-    marginBottom: "25px"
+  categories: {
+    display: "flex",
+    justifyContent: "center",
+    gap: "20px",
+    flexWrap: "wrap",
+    padding: "35px"
   },
 
-  sectionTitle: {
-    color: "#3B2416",
-    marginBottom: "15px",
-    marginTop: "25px"
+  cat: {
+    border: "none",
+    padding: "15px 25px",
+    borderRadius: "15px",
+    cursor: "pointer",
+    fontWeight: "bold",
+    fontSize: "15px",
+    transition: "0.3s"
+  },
+
+  stats: {
+    display: "grid",
+    gridTemplateColumns:
+      "repeat(auto-fit,minmax(250px,1fr))",
+    gap: "25px",
+    padding: "0 40px 40px"
+  },
+
+  statCard: {
+    background: "#1e1e1e",
+    padding: "30px",
+    borderRadius: "20px",
+    textAlign: "center"
+  },
+
+  products: {
+    padding: "0 40px 50px"
+  },
+
+  heading: {
+    marginBottom: "25px",
+    fontSize: "32px"
   },
 
   grid: {
     display: "grid",
     gridTemplateColumns:
-      "repeat(auto-fit,minmax(280px,1fr))",
-    gap: "20px"
+      "repeat(auto-fit,minmax(300px,1fr))",
+    gap: "25px"
   },
 
   empty: {
     textAlign: "center",
-    padding: "40px",
-    fontSize: "22px",
-    color: "#666"
+    padding: "50px",
+    background: "#1e1e1e",
+    borderRadius: "20px"
   }
 };
 

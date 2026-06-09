@@ -1,206 +1,304 @@
 import { useState } from "react";
+import { auth, db } from "../firebase";
+import { push, ref, set } from "firebase/database";
 import { useNavigate } from "react-router-dom";
-import { push, ref } from "firebase/database";
-import { db, auth } from "../firebase";
 
 function AddProduct() {
   const navigate = useNavigate();
 
-  const [name, setName] = useState("");
-  const [price, setPrice] = useState("");
-  const [location, setLocation] = useState("");
-  const [description, setDescription] = useState("");
-  const [category, setCategory] = useState("Electronics");
-  const [phone, setPhone] = useState("");
-  const [image, setImage] = useState("");
+  const [form, setForm] = useState({
+    name: "",
+    price: "",
+    location: "",
+    description: "",
+    category: "Mobile",
+    phone: "",
+    image: ""
+  });
 
-  const handleImage = (e) => {
-    const file = e.target.files[0];
-
-    if (!file) return;
-
-    const reader = new FileReader();
-
-    reader.onloadend = () => {
-      setImage(reader.result);
-    };
-
-    reader.readAsDataURL(file);
+  const handleChange = (e) => {
+    setForm({
+      ...form,
+      [e.target.name]:
+        e.target.value
+    });
   };
 
-  const addProduct = async () => {
-  try {
-    const user = auth.currentUser;
+  const addProduct = async (e) => {
+    e.preventDefault();
+
+    const user =
+      auth.currentUser;
 
     if (!user) {
       alert("Login First");
       return;
     }
 
-    await push(ref(db, "products"), {
-      name,
-      price,
-      location,
-      description,
-      category,
-      phone,
-      image,
+    const newRef = push(
+      ref(db, "products")
+    );
 
+    await set(newRef, {
+      ...form,
       uid: user.uid,
       owner: user.email,
-
-       featured: false,
+      featured: false,
       views: 0,
-
       createdAt: Date.now()
     });
 
-    alert("Product Added Successfully ✅");
+    alert(
+      "Product Added Successfully"
+    );
 
     navigate("/");
-  } catch (error) {
-    console.error(error);
-    alert(error.message);
-  }
-};
-  
+  };
 
   return (
-    <div style={styles.container}>
+    <div style={styles.page}>
       <div style={styles.card}>
-        <h1>Add Product</h1>
+        <h1 style={styles.title}>
+          Sell Your Product
+        </h1>
 
-        <input
-          style={styles.input}
-          placeholder="Product Name"
-          value={name}
-          onChange={(e) =>
-            setName(e.target.value)
-          }
-        />
+        <p style={styles.subtitle}>
+          Reach thousands of buyers
+        </p>
 
-        <input
-          style={styles.input}
-          placeholder="Price"
-          value={price}
-          onChange={(e) =>
-            setPrice(e.target.value)
-          }
-        />
-
-        <input
-          style={styles.input}
-          placeholder="Location"
-          value={location}
-          onChange={(e) =>
-            setLocation(e.target.value)
-          }
-        />
-
-        <textarea
-          style={styles.textarea}
-          placeholder="Description"
-          value={description}
-          onChange={(e) =>
-            setDescription(e.target.value)
-          }
-        />
-
-        <select
-          style={styles.input}
-          value={category}
-          onChange={(e) =>
-            setCategory(e.target.value)
-          }
+        <form
+          onSubmit={addProduct}
         >
-          <option>Electronics</option>
-          <option>Mobile</option>
-          <option>Laptop</option>
-          <option>Furniture</option>
-          <option>Vehicle</option>
-          <option>Books</option>
-        </select>
-
-        <input
-          style={styles.input}
-          placeholder="WhatsApp Number"
-          value={phone}
-          onChange={(e) =>
-            setPhone(e.target.value)
-          }
-        />
-
-        <input
-          type="file"
-          onChange={handleImage}
-        />
-
-        {image && (
-          <img
-            src={image}
-            alt="Preview"
-            style={styles.preview}
+          <input
+            type="text"
+            name="name"
+            placeholder="Product Name"
+            value={form.name}
+            onChange={
+              handleChange
+            }
+            style={styles.input}
+            required
           />
-        )}
 
-        <button
-          style={styles.btn}
-          onClick={addProduct}
-        >
-          Add Product
-        </button>
+          <input
+            type="number"
+            name="price"
+            placeholder="Price ₹"
+            value={form.price}
+            onChange={
+              handleChange
+            }
+            style={styles.input}
+            required
+          />
+
+          <input
+            type="text"
+            name="location"
+            placeholder="Location"
+            value={
+              form.location
+            }
+            onChange={
+              handleChange
+            }
+            style={styles.input}
+            required
+          />
+
+          <textarea
+            name="description"
+            placeholder="Product Description"
+            value={
+              form.description
+            }
+            onChange={
+              handleChange
+            }
+            style={
+              styles.textarea
+            }
+            required
+          />
+
+          <select
+            name="category"
+            value={
+              form.category
+            }
+            onChange={
+              handleChange
+            }
+            style={styles.input}
+          >
+            <option>
+              Mobile
+            </option>
+            <option>
+              Laptop
+            </option>
+            <option>
+              Electronics
+            </option>
+            <option>
+              Vehicle
+            </option>
+            <option>
+              Furniture
+            </option>
+            <option>
+              Books
+            </option>
+          </select>
+
+          <input
+            type="text"
+            name="phone"
+            placeholder="WhatsApp Number"
+            value={
+              form.phone
+            }
+            onChange={
+              handleChange
+            }
+            style={styles.input}
+          />
+
+          <input
+            type="text"
+            name="image"
+            placeholder="Image URL"
+            value={
+              form.image
+            }
+            onChange={
+              handleChange
+            }
+            style={styles.input}
+            required
+          />
+
+          {form.image && (
+            <img
+              src={
+                form.image
+              }
+              alt=""
+              style={
+                styles.preview
+              }
+            />
+          )}
+
+          <button
+            type="submit"
+            style={styles.btn}
+          >
+            🚀 Publish Product
+          </button>
+        </form>
       </div>
     </div>
   );
 }
 
 const styles = {
-  container: {
+  page: {
+    background:
+      "#0f1117",
+    minHeight:
+      "100vh",
     display: "flex",
-    justifyContent: "center",
-    padding: "30px"
+    justifyContent:
+      "center",
+    alignItems:
+      "center",
+    padding: "40px"
   },
 
   card: {
-    width: "600px",
-    background: "#FFF8EE",
-    padding: "25px",
-    borderRadius: "15px"
+    width: "100%",
+    maxWidth: "700px",
+    background:
+      "#1e1e1e",
+    padding: "40px",
+    borderRadius:
+      "25px",
+    color: "#fff"
+  },
+
+  title: {
+    textAlign:
+      "center",
+    marginBottom:
+      "10px"
+  },
+
+  subtitle: {
+    textAlign:
+      "center",
+    color: "#aaa",
+    marginBottom:
+      "30px"
   },
 
   input: {
     width: "100%",
-    padding: "12px",
-    marginTop: "10px",
-    borderRadius: "10px",
-    border: "1px solid #ddd"
+    padding: "15px",
+    marginBottom:
+      "15px",
+    borderRadius:
+      "12px",
+    border:
+      "1px solid #333",
+    background:
+      "#111",
+    color: "#fff",
+    fontSize: "16px"
   },
 
   textarea: {
     width: "100%",
-    minHeight: "120px",
-    marginTop: "10px",
-    padding: "12px",
-    borderRadius: "10px"
+    minHeight:
+      "130px",
+    padding: "15px",
+    marginBottom:
+      "15px",
+    borderRadius:
+      "12px",
+    border:
+      "1px solid #333",
+    background:
+      "#111",
+    color: "#fff",
+    resize: "none"
   },
 
   preview: {
     width: "100%",
-    maxHeight: "250px",
-    objectFit: "cover",
-    marginTop: "15px",
-    borderRadius: "10px"
+    height: "250px",
+    objectFit:
+      "cover",
+    borderRadius:
+      "15px",
+    marginBottom:
+      "20px"
   },
 
   btn: {
     width: "100%",
-    marginTop: "20px",
-    padding: "12px",
+    padding: "16px",
     border: "none",
-    borderRadius: "10px",
-    background: "#3B2416",
-    color: "white",
-    fontSize: "16px"
+    borderRadius:
+      "12px",
+    background:
+      "#ff6b00",
+    color: "#fff",
+    fontSize: "18px",
+    fontWeight:
+      "bold",
+    cursor: "pointer"
   }
 };
 
